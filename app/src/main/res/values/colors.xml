@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="toolbar_background">#FCF1DE</color>
+    <color name="reader_background">#FDF8ED</color>
+    <color name="reader_text">#000000</color>
+</resources>
