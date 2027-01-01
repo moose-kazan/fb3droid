@@ -12,3 +12,6 @@
 # Project instructions (local only)
 /AGENTS.md
 .claude
+
+# Local release build (keystore paths and passwords)
+/Makefile
