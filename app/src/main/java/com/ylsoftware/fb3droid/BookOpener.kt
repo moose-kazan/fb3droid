@@ -8,7 +8,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.text.Html
 import android.text.Spanned
+import android.provider.OpenableColumns
 import com.ylsoftware.fb3droid.fb2.Fb2Reader
+import com.ylsoftware.fb3droid.fb2.Fb2Zip
 import com.ylsoftware.fb3droid.fb3.Fb3Loader
 import com.ylsoftware.fb3droid.fb3.HtmlConverter
 import com.ylsoftware.fb3droid.fb3.LimitExceededException
@@ -31,6 +33,7 @@ object BookOpener {
     private const val FB3_FILE = "book.fb3"
     private const val FB2_FILE = "book.fb2"
     private const val TEMP_FILE = "book.tmp"
+    private const val EXTRACT_FILE = "book.extract"
 
     /** The parts of a book that the reader shows. */
     private class Content(val html: String, val images: Map<String, ByteArray>, val metadata: Metadata)
@@ -41,26 +44,49 @@ object BookOpener {
      */
     fun open(context: Context, uri: Uri): Spanned {
         val temp = File(context.filesDir, TEMP_FILE)
+        val extracted = File(context.filesDir, EXTRACT_FILE)
         try {
             copyToFile(context, uri, temp)
-            val text = render(context, temp)
-            val stored = File(context.filesDir, storedName(temp))
-            File(context.filesDir, FB3_FILE).delete()
-            File(context.filesDir, FB2_FILE).delete()
-            if (!temp.renameTo(stored)) throw IOException("cannot store the book")
+            // A .fb2.zip is unpacked, and the FB2 file is stored under a name taken from the archive.
+            val (source, name) = if (Fb2Zip.isFb2Zip(temp)) {
+                Fb2Zip.extract(temp, extracted)
+                extracted to BookFile.storedNameForFb2Zip(displayName(context, uri))
+            } else {
+                temp to storedName(temp)
+            }
+            val text = render(context, source)
+            removeStored(context)
+            if (!source.renameTo(File(context.filesDir, name))) throw IOException("cannot store the book")
             return text
         } finally {
             temp.delete()
+            extracted.delete()
         }
     }
 
     /** The book stored by the last successful [open], or null if there is none. */
     fun openStored(context: Context): Spanned? {
-        val stored = listOf(FB3_FILE, FB2_FILE)
-            .map { File(context.filesDir, it) }
-            .firstOrNull { it.isFile }
-            ?: return null
+        val stored = storedBooks(context).firstOrNull() ?: return null
         return render(context, stored)
+    }
+
+    /** Book files in app storage. Only one is kept: the one stored by the last [open]. */
+    private fun storedBooks(context: Context): List<File> =
+        context.filesDir
+            .listFiles { f -> f.isFile && (f.name.endsWith(".fb2") || f.name.endsWith(".fb3")) }
+            .orEmpty()
+            .toList()
+
+    private fun removeStored(context: Context) {
+        storedBooks(context).forEach { it.delete() }
+    }
+
+    /** The name the file was picked under, or its last path segment if the provider gives no name. */
+    private fun displayName(context: Context, uri: Uri): String? {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) return it.getString(0)
+        }
+        return uri.lastPathSegment
     }
 
     private fun storedName(file: File): String = if (isZip(file)) FB3_FILE else FB2_FILE
