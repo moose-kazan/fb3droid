@@ -9,5 +9,6 @@
     <string name="book_placeholder">Откройте файл через меню.</string>
     <string name="error_unsupported_file">Неподдерживаемый файл: %1$s</string>
     <string name="book_loading">Загрузка книги…</string>
+    <string name="error_no_app_for_link">Нет приложения для открытия этой ссылки</string>
     <string name="error_open_failed">Не удалось открыть книгу: %1$s</string>
 </resources>

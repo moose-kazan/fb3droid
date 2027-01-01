@@ -7,7 +7,9 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.text.Html
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.URLSpan
 import android.provider.OpenableColumns
 import com.ylsoftware.fb3droid.fb2.Fb2Reader
 import com.ylsoftware.fb3droid.fb2.Fb2Zip
@@ -102,12 +104,32 @@ object BookOpener {
     private fun render(context: Context, file: File): Spanned {
         val content = if (isZip(file)) readFb3(file) else readFb2(context, file)
         val html = buildHeader(content.metadata.title, content.metadata.authors) + content.html
-        return Html.fromHtml(
-            html,
-            Html.FROM_HTML_MODE_LEGACY,
-            imageGetter(context.resources, content.images),
-            null,
+        return routeLinks(
+            Html.fromHtml(
+                html,
+                Html.FROM_HTML_MODE_LEGACY,
+                imageGetter(context.resources, content.images),
+                null,
+            ),
         )
+    }
+
+    /**
+     * Turns the links of [text] into [ExternalLinkSpan]s for links to other applications.
+     * Other links lose their link span but keep their text.
+     */
+    private fun routeLinks(text: Spanned): Spanned {
+        val result = SpannableStringBuilder(text)
+        for (span in result.getSpans(0, result.length, URLSpan::class.java)) {
+            val start = result.getSpanStart(span)
+            val end = result.getSpanEnd(span)
+            val flags = result.getSpanFlags(span)
+            result.removeSpan(span)
+            LinkPolicy.externalUrl(span.url)?.let {
+                result.setSpan(ExternalLinkSpan(it), start, end, flags)
+            }
+        }
+        return result
     }
 
     private fun readFb3(file: File): Content {
