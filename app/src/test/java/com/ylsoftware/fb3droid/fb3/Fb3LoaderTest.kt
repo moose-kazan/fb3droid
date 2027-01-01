@@ -1,5 +1,7 @@
 package com.ylsoftware.fb3droid.fb3
 
+import com.ylsoftware.fb3droid.BookFormatException
+
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -99,7 +101,7 @@ class Fb3LoaderTest {
     fun archiveWithoutBodyIsAnError() {
         val entries = standardEntries - "fb3/body.xml" - "[Content_Types].xml"
 
-        val error = assertThrows(Fb3Exception::class.java) { load(entries) }
+        val error = assertThrows(BookFormatException::class.java) { load(entries) }
 
         assertTrue(error.message!!.contains("body.xml not found"))
     }
@@ -108,6 +110,6 @@ class Fb3LoaderTest {
     fun malformedBodyIsAnError() {
         val entries = standardEntries + ("fb3/body.xml" to "<fb3-body><section></fb3-body>".utf8())
 
-        assertThrows(Fb3Exception::class.java) { load(entries) }
+        assertThrows(BookFormatException::class.java) { load(entries) }
     }
 }

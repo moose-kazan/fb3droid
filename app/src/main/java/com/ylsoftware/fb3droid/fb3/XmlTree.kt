@@ -1,9 +1,9 @@
 package com.ylsoftware.fb3droid.fb3
 
+import com.ylsoftware.fb3droid.xml.XmlInput
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 import java.io.ByteArrayInputStream
-import org.xml.sax.SAXException
 import javax.xml.parsers.SAXParserFactory
 
 /**
@@ -41,42 +41,21 @@ class XNode(
  */
 object XmlTree {
     private val whitespace = Regex("\\s+")
-    private const val DOCTYPE = "<!DOCTYPE"
 
     /**
-     * Parses [bytes] and returns the top-level nodes. With [collapseWhitespace], every run
-     * of whitespace in text becomes one space, and whitespace-only text is kept as " ".
+     * Parses [bytes] and returns the top-level nodes. The bytes may be in any encoding their
+     * declaration names; see [XmlInput]. With [collapseWhitespace], every run of whitespace in
+     * text becomes one space, and whitespace-only text is kept as " ".
      */
     fun parse(bytes: ByteArray, collapseWhitespace: Boolean = false): List<XNode> {
-        rejectDoctype(bytes)
+        val utf8 = XmlInput.toUtf8(bytes)
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             isValidating = false
         }
         val builder = TreeBuilder(collapseWhitespace)
-        factory.newSAXParser().parse(ByteArrayInputStream(bytes), builder)
+        factory.newSAXParser().parse(ByteArrayInputStream(utf8), builder)
         return builder.roots
-    }
-
-    /** Rejects a DOCTYPE in UTF-8 or UTF-16 (either byte order). */
-    private fun rejectDoctype(bytes: ByteArray) {
-        val encodings = listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE)
-        for (charset in encodings) {
-            if (bytes.containsSequence(DOCTYPE.toByteArray(charset))) {
-                throw SAXException("DOCTYPE declarations are not allowed")
-            }
-        }
-    }
-
-    private fun ByteArray.containsSequence(pattern: ByteArray): Boolean {
-        if (pattern.size > size) return false
-        outer@ for (start in 0..size - pattern.size) {
-            for (k in pattern.indices) {
-                if (this[start + k] != pattern[k]) continue@outer
-            }
-            return true
-        }
-        return false
     }
 
     private class TreeBuilder(private val collapse: Boolean) : DefaultHandler() {

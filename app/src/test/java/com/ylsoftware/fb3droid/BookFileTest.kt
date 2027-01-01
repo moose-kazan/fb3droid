@@ -7,32 +7,34 @@ import org.junit.Test
 class BookFileTest {
 
     @Test
-    fun acceptsFb3Extension() {
-        assertTrue(BookFile.mayBeFb3("book.fb3"))
+    fun acceptsFb3AndFb2Extensions() {
+        assertTrue(BookFile.mayBeBook("book.fb3"))
+        assertTrue(BookFile.mayBeBook("book.fb2"))
     }
 
     @Test
-    fun acceptsUppercaseExtension() {
-        assertTrue(BookFile.mayBeFb3("BOOK.FB3"))
+    fun acceptsUppercaseExtensions() {
+        assertTrue(BookFile.mayBeBook("BOOK.FB3"))
+        assertTrue(BookFile.mayBeBook("BOOK.FB2"))
     }
 
     @Test
     fun rejectsOtherExtensions() {
-        assertFalse(BookFile.mayBeFb3("book.fb2"))
-        assertFalse(BookFile.mayBeFb3("book.zip"))
-        assertFalse(BookFile.mayBeFb3("book.epub"))
-        assertFalse(BookFile.mayBeFb3("book.fb3.txt"))
+        assertFalse(BookFile.mayBeBook("book.zip"))
+        assertFalse(BookFile.mayBeBook("book.fb2.zip"))
+        assertFalse(BookFile.mayBeBook("book.epub"))
+        assertFalse(BookFile.mayBeBook("book.fb3.txt"))
     }
 
     @Test
     fun acceptsNameWithoutExtensionForContentCheck() {
-        assertTrue(BookFile.mayBeFb3("Anathomy tutorial example"))
-        assertTrue(BookFile.mayBeFb3("fb3"))
+        assertTrue(BookFile.mayBeBook("Anathomy tutorial example"))
+        assertTrue(BookFile.mayBeBook("fb3"))
     }
 
     @Test
     fun acceptsMissingNameForContentCheck() {
-        assertTrue(BookFile.mayBeFb3(null))
-        assertTrue(BookFile.mayBeFb3(""))
+        assertTrue(BookFile.mayBeBook(null))
+        assertTrue(BookFile.mayBeBook(""))
     }
 }

@@ -1,14 +1,12 @@
 package com.ylsoftware.fb3droid.fb3
 
+import com.ylsoftware.fb3droid.BookFormatException
+
 import org.xml.sax.SAXException
 import java.io.File
-import java.io.IOException
 import java.util.Collections
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-
-/** The FB3 file is malformed or does not contain a book. */
-class Fb3Exception(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /** A loaded book: the parsed body, image paths and bytes by relationship id, and metadata. */
 class Fb3Book(
@@ -40,7 +38,7 @@ object Fb3Loader {
 
         fun load(): Fb3Book {
             if (entries.size > Limits.MAX_ENTRIES) {
-                throw Fb3Exception("archive has ${entries.size} entries, limit is ${Limits.MAX_ENTRIES}")
+                throw BookFormatException("archive has ${entries.size} entries, limit is ${Limits.MAX_ENTRIES}")
             }
 
             val bodyPath = discoverBodyPath()
@@ -52,7 +50,7 @@ object Fb3Loader {
             val body = try {
                 XmlTree.parse(bodyBytes, collapseWhitespace = true)
             } catch (e: SAXException) {
-                throw Fb3Exception("parse fb3 body: ${e.message}", e)
+                throw BookFormatException("parse fb3 body: ${e.message}", e)
             }
             return Fb3Book(body, imageRels, images, metadata)
         }
@@ -65,7 +63,7 @@ object Fb3Loader {
             // Other failures (such as a parser that is not available) are not hidden.
             val root = try {
                 parseRoot(data, "[Content_Types].xml")
-            } catch (e: Fb3Exception) {
+            } catch (e: BookFormatException) {
                 return DEFAULT_BODY_PATH
             }
 
@@ -100,7 +98,7 @@ object Fb3Loader {
                 }
             }
 
-            val bodyBytes = body ?: throw Fb3Exception("body.xml not found in archive")
+            val bodyBytes = body ?: throw BookFormatException("body.xml not found in archive")
             return bodyBytes to imageRels
         }
 
@@ -159,9 +157,9 @@ object Fb3Loader {
             val root = try {
                 XmlTree.parse(data).firstOrNull { !it.isText }
             } catch (e: SAXException) {
-                throw Fb3Exception("parse $what: ${e.message}", e)
+                throw BookFormatException("parse $what: ${e.message}", e)
             }
-            return root ?: throw Fb3Exception("parse $what: no root element")
+            return root ?: throw BookFormatException("parse $what: no root element")
         }
     }
 }

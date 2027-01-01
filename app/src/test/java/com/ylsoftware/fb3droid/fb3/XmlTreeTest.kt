@@ -1,9 +1,9 @@
 package com.ylsoftware.fb3droid.fb3
 
+import com.ylsoftware.fb3droid.BookFormatException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.xml.sax.SAXException
 
 class XmlTreeTest {
 
@@ -34,7 +34,7 @@ class XmlTreeTest {
 
     @Test
     fun rejectsDoctypeSoEntitiesAreNotExpanded() {
-        assertThrows(SAXException::class.java) {
+        assertThrows(BookFormatException::class.java) {
             XmlTree.parse("<!DOCTYPE a [<!ENTITY e \"x\">]><a>&e;</a>".utf8())
         }
     }

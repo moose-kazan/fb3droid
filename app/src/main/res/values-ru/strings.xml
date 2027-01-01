@@ -7,7 +7,7 @@
     <string name="about_title">FB3Droid</string>
     <string name="about_version">Версия %1$s (%2$d)</string>
     <string name="book_placeholder">Откройте файл через меню.</string>
-    <string name="error_not_fb3">Файл не в формате FB3: %1$s</string>
+    <string name="error_unsupported_file">Неподдерживаемый файл: %1$s</string>
     <string name="book_loading">Загрузка книги…</string>
     <string name="error_open_failed">Не удалось открыть книгу: %1$s</string>
 </resources>

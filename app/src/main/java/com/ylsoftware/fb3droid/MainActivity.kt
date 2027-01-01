@@ -153,8 +153,8 @@ class MainActivity : AppCompatActivity() {
     /** Starts opening the file. Returns false if the name is rejected. */
     private fun onFilePicked(uri: Uri): Boolean {
         val fileName = queryDisplayName(uri) ?: uri.lastPathSegment
-        if (!BookFile.mayBeFb3(fileName)) {
-            Toast.makeText(this, getString(R.string.error_not_fb3, fileName ?: ""), Toast.LENGTH_LONG).show()
+        if (!BookFile.mayBeBook(fileName)) {
+            Toast.makeText(this, getString(R.string.error_unsupported_file, fileName ?: ""), Toast.LENGTH_LONG).show()
             return false
         }
         pendingScrollY = 0

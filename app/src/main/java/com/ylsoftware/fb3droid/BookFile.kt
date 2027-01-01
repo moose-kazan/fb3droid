@@ -1,19 +1,20 @@
 package com.ylsoftware.fb3droid
 
 object BookFile {
-    const val EXTENSION = ".fb3"
+    /** Extensions of the formats the app reads: FB3 (ZIP container) and FB2 (XML). */
+    private val EXTENSIONS = listOf(".fb3", ".fb2")
 
     /**
-     * Returns true if a file with this display name may be an FB3 book:
-     * - a name ending with `.fb3` (case-insensitive);
+     * Returns true if a file with this display name may be a book:
+     * - a name ending with `.fb3` or `.fb2` (case-insensitive);
      * - a name without an extension, or an unknown name. Such files are sent to the
-     *   loader, which decides from the content whether they are FB3.
+     *   opener, which decides from the content whether they are FB3 or FB2.
      *
-     * Any other extension (for example `.epub` or `.zip`) is rejected.
+     * Any other extension (for example `.epub` or `.zip`, including `.fb2.zip`) is rejected.
      */
-    fun mayBeFb3(fileName: String?): Boolean {
+    fun mayBeBook(fileName: String?): Boolean {
         if (fileName.isNullOrEmpty()) return true
-        if (fileName.endsWith(EXTENSION, ignoreCase = true)) return true
+        if (EXTENSIONS.any { fileName.endsWith(it, ignoreCase = true) }) return true
         return !fileName.contains('.')
     }
 }

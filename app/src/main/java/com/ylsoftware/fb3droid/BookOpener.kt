@@ -8,10 +8,12 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.text.Html
 import android.text.Spanned
+import com.ylsoftware.fb3droid.fb2.Fb2Reader
 import com.ylsoftware.fb3droid.fb3.Fb3Loader
 import com.ylsoftware.fb3droid.fb3.HtmlConverter
 import com.ylsoftware.fb3droid.fb3.LimitExceededException
 import com.ylsoftware.fb3droid.fb3.Limits
+import com.ylsoftware.fb3droid.fb3.Metadata
 import com.ylsoftware.fb3droid.fb3.escapeHtml
 import java.io.File
 import java.io.IOException
@@ -20,13 +22,18 @@ import kotlin.math.max
 /**
  * Turns the book into text for the reader. The book is kept in app storage (filesDir),
  * so it can be shown again after the app restarts and no storage permission is needed.
+ * FB3 books are ZIP containers; anything else is read as FB2 (XML, any encoding).
  * Blocking: call it from a background thread.
  */
 object BookOpener {
     /** Images are downscaled so that their longer side fits into this many pixels. */
     private const val MAX_IMAGE_SIDE = 1600
-    private const val BOOK_FILE = "book.fb3"
+    private const val FB3_FILE = "book.fb3"
+    private const val FB2_FILE = "book.fb2"
     private const val TEMP_FILE = "book.tmp"
+
+    /** The parts of a book that the reader shows. */
+    private class Content(val html: String, val images: Map<String, ByteArray>, val metadata: Metadata)
 
     /**
      * Copies the book from [uri] into app storage and returns its text. The stored book is
@@ -37,8 +44,9 @@ object BookOpener {
         try {
             copyToFile(context, uri, temp)
             val text = render(context, temp)
-            val stored = File(context.filesDir, BOOK_FILE)
-            stored.delete()
+            val stored = File(context.filesDir, storedName(temp))
+            File(context.filesDir, FB3_FILE).delete()
+            File(context.filesDir, FB2_FILE).delete()
             if (!temp.renameTo(stored)) throw IOException("cannot store the book")
             return text
         } finally {
@@ -48,20 +56,43 @@ object BookOpener {
 
     /** The book stored by the last successful [open], or null if there is none. */
     fun openStored(context: Context): Spanned? {
-        val stored = File(context.filesDir, BOOK_FILE)
-        return if (stored.isFile) render(context, stored) else null
+        val stored = listOf(FB3_FILE, FB2_FILE)
+            .map { File(context.filesDir, it) }
+            .firstOrNull { it.isFile }
+            ?: return null
+        return render(context, stored)
+    }
+
+    private fun storedName(file: File): String = if (isZip(file)) FB3_FILE else FB2_FILE
+
+    /** A ZIP container starts with the local file header signature "PK\u0003\u0004". */
+    private fun isZip(file: File): Boolean {
+        val magic = ByteArray(4)
+        val read = file.inputStream().use { it.read(magic) }
+        return read == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
+            magic[2] == 3.toByte() && magic[3] == 4.toByte()
     }
 
     private fun render(context: Context, file: File): Spanned {
-        val book = Fb3Loader.load(file)
-        val converted = HtmlConverter(book.imageRels, book.images).convert(book.body)
-        val html = buildHeader(book.metadata.title, book.metadata.authors) + converted.html
+        val content = if (isZip(file)) readFb3(file) else readFb2(context, file)
+        val html = buildHeader(content.metadata.title, content.metadata.authors) + content.html
         return Html.fromHtml(
             html,
             Html.FROM_HTML_MODE_LEGACY,
-            imageGetter(context.resources, converted.images),
+            imageGetter(context.resources, content.images),
             null,
         )
+    }
+
+    private fun readFb3(file: File): Content {
+        val book = Fb3Loader.load(file)
+        val converted = HtmlConverter(book.imageRels, book.images).convert(book.body)
+        return Content(converted.html, converted.images, book.metadata)
+    }
+
+    private fun readFb2(context: Context, file: File): Content {
+        val book = Fb2Reader.read(file, context.filesDir)
+        return Content(book.html, book.images, book.metadata)
     }
 
     private fun copyToFile(context: Context, uri: Uri, target: File) {
